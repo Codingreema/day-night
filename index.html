@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day & Night: How AI Learns Patterns</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2f2a4a; --muted:#857fa0; --bg:#fbf7ff;
+    --day:#ffb703; --day-s:#fff3cc; --night:#4b3fae; --night-s:#e7e4ff;
+    --sky:#6cc3ff; --pink:#ff8fab; --mint:#4cc9a6; --gold:#cb9b34;
+    --shadow:0 8px 0 rgba(47,42,74,.05),0 14px 34px rgba(47,42,74,.10);
+    --r:28px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  h1,h2,h3{font-family:'Fredoka',sans-serif;font-weight:600;line-height:1.15;margin:0 0 .4em}
+  button{font-family:inherit;cursor:pointer}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  section{padding:60px 0}
+  .center{text-align:center}
+  .tag{display:inline-block;background:#fff;color:var(--night);font-weight:800;font-size:.85rem;padding:6px 14px;border-radius:999px;box-shadow:var(--shadow);margin-bottom:12px}
+  .title{font-size:clamp(1.9rem,4vw,2.6rem)}
+  .lead{color:var(--muted);font-size:1.1rem;max-width:560px;margin:0 auto}
+  .card{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:26px}
+  .btn{border:0;border-radius:999px;padding:14px 24px;font-weight:800;font-size:1.05rem;display:inline-flex;align-items:center;gap:8px;box-shadow:0 5px 0 rgba(0,0,0,.14);transition:transform .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.14)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn-night{background:var(--night);color:#fff}
+  .btn-day{background:var(--day);color:#3b2a00}
+  .btn-soft{background:#fff;color:var(--ink);border:2px solid #ece8f7}
+
+  /* ---------- Top bar ---------- */
+  .top{position:absolute;top:16px;left:0;right:0;z-index:5}
+  .top .wrap{display:flex;justify-content:space-between;align-items:center}
+  .logo{background:rgba(255,255,255,.9);padding:8px 16px;border-radius:999px;box-shadow:var(--shadow)}
+  .logo img{height:34px;display:block}
+  .top nav{display:flex;gap:6px;background:rgba(255,255,255,.9);padding:6px;border-radius:999px;box-shadow:var(--shadow)}
+  .top nav a{color:var(--ink);text-decoration:none;font-weight:800;font-size:.9rem;padding:7px 14px;border-radius:999px}
+  .top nav a:hover{background:var(--night-s)}
+
+  /* ---------- Hero with live sky ---------- */
+  .hero{position:relative;overflow:hidden;padding:120px 0 90px;animation:sky 16s linear infinite}
+  .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 20%,rgba(255,255,255,.28));pointer-events:none}
+  @keyframes sky{
+    0%,12%,100%{background-color:#5cb8ff}
+    24%{background-color:#ff9466}
+    36%,62%{background-color:#141a52}
+    76%{background-color:#a17ae0}
+  }
+  .stars{position:absolute;inset:0;pointer-events:none;animation:starsFade 16s linear infinite;
+    background-image:radial-gradient(2px 2px at 10% 20%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 30% 70%,#fff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 50% 30%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 70% 15%,#fff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 85% 60%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 20% 85%,#fff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 60% 80%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 92% 35%,#fff 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 40% 50%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 5% 55%,#fff 50%,transparent 51%)}
+  @keyframes starsFade{0%,20%,80%,100%{opacity:0}35%,65%{opacity:1}}
+  .hero-grid{position:relative;display:grid;grid-template-columns:1.25fr .75fr;gap:30px;align-items:center}
+  .hero-card{background:rgba(255,255,255,.88);backdrop-filter:blur(8px);border-radius:32px;padding:32px;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+  .hero h1{font-size:clamp(2rem,4.6vw,3.1rem);font-weight:700}
+  .hero h1 span{background:linear-gradient(90deg,#f59e0b,#ff6b9a,#6d5dfc);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .verse{direction:rtl;font-family:'Amiri Quran','Amiri',serif;font-size:clamp(1.5rem,3.2vw,2.1rem);line-height:2.2;text-align:center;color:#2b2466;
+    background:linear-gradient(135deg,#fff8e6,#f1eeff);border:2px solid #efe3c2;border-radius:22px;padding:14px 18px;margin:18px 0 10px}
+  .verse small{display:block;font-family:'Nunito';font-size:.85rem;color:var(--muted);direction:ltr;line-height:1.4}
+  .translation{font-style:italic;color:#5a5478;text-align:center;margin:0 0 16px}
+  .link-line{display:flex;gap:10px;align-items:flex-start;background:var(--night-s);border-radius:18px;padding:12px 16px;font-weight:700;margin:0}
+  .link-line b{font-size:1.4rem;line-height:1}
+
+  .orbit-box{position:relative;width:min(320px,80vw);aspect-ratio:1;margin:0 auto}
+  .earth{position:absolute;inset:36%;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7fe0b8,#2f9e8f 55%,#1f6f8b);box-shadow:0 0 0 6px rgba(255,255,255,.25)}
+  .ring{position:absolute;inset:6%;border:3px dashed rgba(255,255,255,.65);border-radius:50%;animation:spin 16s linear infinite}
+  .ring .body{position:absolute;width:64px;height:64px;border-radius:50%;left:50%;margin-left:-32px;display:grid;place-items:center;font-size:2.6rem;animation:spin 16s linear infinite reverse}
+  .ring .sun{top:-32px;filter:drop-shadow(0 0 18px #ffd34d)}
+  .ring .moon{bottom:-32px;filter:drop-shadow(0 0 14px #c9c4ff)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .orbit-label{text-align:center;color:#fff;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.3);margin-top:8px}
+
+  /* ---------- Train the AI ---------- */
+  .pattern{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:22px 0}
+  .tile{width:92px;height:96px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:.95rem;box-shadow:var(--shadow);transition:transform .3s, box-shadow .3s}
+  .tile i{font-style:normal;font-size:2.6rem;line-height:1.1}
+  .tile.d{background:linear-gradient(180deg,#bfe6ff,#fff3cc);color:#7a5200}
+  .tile.n{background:linear-gradient(180deg,#2d2a78,#4b3fae);color:#fff}
+  .tile.q{background:#fff;border:3px dashed #d9d3f3;color:var(--muted)}
+  .tile.lit{transform:translateY(-8px) scale(1.05);box-shadow:0 0 0 4px var(--pink),var(--shadow)}
+  .arrow{font-size:1.4rem;color:#c3bcdf;font-weight:800}
+  .bar{height:16px;border-radius:99px;background:#efecf8;overflow:hidden;max-width:520px;margin:16px auto 8px}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--day),var(--pink),var(--night));transition:width .25s}
+  .status{text-align:center;font-weight:800;min-height:1.6em;color:var(--night)}
+  .status.ok{color:#1d8f6a}
+  .quiz{margin-top:22px;border-top:2px dashed #ece8f7;padding-top:22px;display:none}
+  .quiz.show{display:block;animation:pop .4s ease}
+  @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+  .question{font-family:'Fredoka';font-size:1.6rem;font-weight:600;text-align:center;margin-bottom:16px}
+  .answers{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+  .result{margin:18px auto 0;max-width:560px;border-radius:20px;padding:14px 18px;font-weight:800;text-align:center;display:none}
+  .result.show{display:block}
+  .result.good{background:#dcf7ee;color:#1d7f63}
+  .result.bad{background:#ffe3ea;color:#c14a68}
+  .result.ai{background:var(--night);color:#fff}
+  .result.ai .conf{display:inline-block;background:rgba(255,255,255,.15);padding:2px 10px;border-radius:99px;margin-left:6px}
+
+  /* ---------- Sky detector ---------- */
+  .scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:28px}
+  .scene{border:0;padding:0;background:#fff;border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;text-align:left;transition:transform .2s}
+  .scene:hover,.scene:focus-visible{transform:translateY(-6px)}
+  .pic{position:relative;height:160px;overflow:hidden}
+  .pic .scan{position:absolute;left:0;right:0;height:40%;top:-40%;background:linear-gradient(180deg,transparent,rgba(120,255,200,.55),transparent);opacity:0}
+  .scene.scanning .scan{animation:scan .8s ease-in-out;opacity:1}
+  @keyframes scan{to{top:100%}}
+  .pic .ai-box{position:absolute;inset:12px;border:3px solid #6ff2c4;border-radius:14px;opacity:0;transition:opacity .3s}
+  .scene.done .ai-box{opacity:1}
+  .s-sun{background:linear-gradient(180deg,#5cb8ff,#cdeeff)}
+  .s-sun .sunball{position:absolute;width:70px;height:70px;border-radius:50%;background:#ffd23f;top:28px;left:50%;margin-left:-35px;box-shadow:0 0 0 12px rgba(255,210,63,.35),0 0 50px #ffd23f}
+  .cloud{position:absolute;background:#fff;border-radius:99px;height:24px;width:80px;bottom:28px;left:16px;box-shadow:30px -12px 0 -2px #fff}
+  .s-moon{background:linear-gradient(180deg,#0d1445,#2d2a78)}
+  .s-moon .moonball{position:absolute;width:62px;height:62px;border-radius:50%;top:34px;left:50%;margin-left:-31px;box-shadow:-14px 6px 0 0 #fff3b0;transform:rotate(-20deg)}
+  .dots{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 15% 25%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 80% 20%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 70% 75%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 25% 80%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 45% 15%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 55%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 8% 60%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 55% 60%,#fff 50%,transparent 51%)}
+  .s-set{background:linear-gradient(180deg,#6d5dfc 0%,#ff7a7a 50%,#ffc46b 100%)}
+  .s-set .half{position:absolute;width:84px;height:84px;border-radius:50%;background:#ffde59;bottom:-42px;left:50%;margin-left:-42px;box-shadow:0 0 40px #ffb347}
+  .s-set .ground{position:absolute;left:0;right:0;bottom:0;height:28px;background:#3d2a6b}
+  .s-night{background:linear-gradient(180deg,#03061c,#151a45)}
+  .s-night .hills{position:absolute;left:-10%;right:-10%;bottom:-40px;height:90px;background:#0a0d2b;border-radius:50% 50% 0 0}
+  .s-night .shoot{position:absolute;width:70px;height:2px;top:40px;left:30%;background:linear-gradient(90deg,transparent,#fff);transform:rotate(-20deg)}
+  .scene .info{padding:14px 16px}
+  .scene .name{font-weight:800;font-size:1rem}
+  .detect{margin-top:8px;font-weight:800;font-size:.92rem;color:var(--muted);min-height:3.2em}
+  .label{display:inline-block;font-family:ui-monospace,Menlo,monospace;padding:2px 10px;border-radius:8px;font-size:1rem}
+  .label.DAY{background:var(--day-s);color:#8a5a00}
+  .label.NIGHT{background:var(--night-s);color:var(--night)}
+  .light{height:8px;border-radius:99px;background:#efecf8;overflow:hidden;margin-top:6px}
+  .light i{display:block;height:100%;width:0;border-radius:99px;transition:width .6s}
+  .hint{color:var(--muted);text-align:center;margin-top:16px;font-weight:700}
+
+  /* ---------- Words ---------- */
+  .words{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:28px}
+  .word{background:#fff;border-radius:24px;box-shadow:var(--shadow);padding:22px 14px;text-align:center;border-top:6px solid var(--c);transition:transform .2s}
+  .word:hover{transform:translateY(-6px) rotate(-1deg)}
+  .word .emo{font-size:2.3rem}
+  .word h3{font-size:1.25rem;margin:6px 0 2px}
+  .word .ar{font-family:'Amiri',serif;font-size:1.25rem;color:var(--c);font-weight:700;direction:rtl}
+
+  footer{text-align:center;padding:36px 0 44px;color:var(--muted);font-weight:700}
+  footer img{height:44px;display:block;margin:0 auto 8px}
+
+  @media (max-width:900px){
+    .hero-grid{grid-template-columns:1fr}
+    .scenes{grid-template-columns:repeat(2,1fr)}
+    .words{grid-template-columns:repeat(3,1fr)}
+    .top nav{display:none}
+  }
+  @media (max-width:560px){
+    .words{grid-template-columns:repeat(2,1fr)}
+    .tile{width:78px;height:78px;font-size:.8rem}.tile i{font-size:2rem}
+    .arrow{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){.hero,.stars,.ring,.ring .body{animation:none}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="wrap">
+    <div class="logo"><img src="assets/logo-dark.webp" alt="NCON Training & Education logo"></div>
+    <nav>
+      <a href="#train">🤖 Train the AI</a>
+      <a href="#detector">🔭 Sky Detector</a>
+      <a href="#words">📚 Key Words</a>
+    </nav>
+  </div>
+</div>
+
+<!-- 1. HERO -->
+<header class="hero">
+  <div class="stars"></div>
+  <div class="wrap hero-grid">
+    <div class="hero-card">
+      <h1>Day & Night: <span>How AI Learns Patterns</span></h1>
+      <div class="verse" lang="ar">
+        ﴿وَهُوَ الَّذِي خَلَقَ اللَّيْلَ وَالنَّهَارَ وَالشَّمْسَ وَالْقَمَرَ ۖ كُلٌّ فِي فَلَكٍ يَسْبَحُونَ﴾
+        <small>Surah Al-Anbiya 21:33</small>
+      </div>
+      <p class="translation">“And He is the One Who created the day and the night, the sun and the moon—each travelling in an orbit.”</p>
+      <p class="link-line"><b>💡</b><span>Day and night follow a repeating pattern. In Computer Science, AI learns from repeating patterns to predict what comes next!</span></p>
+    </div>
+    <div>
+      <div class="orbit-box" aria-hidden="true">
+        <div class="ring"><div class="body sun">☀️</div><div class="body moon">🌙</div></div>
+        <div class="earth"></div>
+      </div>
+      <div class="orbit-label">Each in its own orbit 🔄</div>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- 2. TRAIN THE AI -->
+<section id="train">
+  <div class="wrap">
+    <div class="center">
+      <span class="tag">Activity 1</span>
+      <h2 class="title">Train the AI 🤖</h2>
+      <p class="lead">This is the AI's <strong>data</strong>. Train it, then test it!</p>
+    </div>
+    <div class="card" style="margin-top:26px">
+      <div class="pattern" id="pattern"></div>
+      <div class="center"><button class="btn btn-night" id="trainBtn">⚡ Train AI on Pattern</button></div>
+      <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+      <div class="status" id="status"></div>
+
+      <div class="quiz" id="quiz">
+        <div class="question" id="question">What comes after 🌙 Night?</div>
+        <div class="answers">
+          <button class="btn btn-day" data-a="day">☀️ Day</button>
+          <button class="btn btn-night" data-a="night">🌙 Night</button>
+          <button class="btn btn-soft" id="predictBtn">🔮 Let AI Predict</button>
+        </div>
+        <div class="result" id="result"></div>
+        <div class="center" style="margin-top:14px"><button class="btn btn-soft" id="nextBtn" hidden>Next question →</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. SKY DETECTOR -->
+<section id="detector" style="padding-top:10px">
+  <div class="wrap">
+    <div class="center">
+      <span class="tag">Activity 2 · Image Classification</span>
+      <h2 class="title">Smart Sky Detector 🔭</h2>
+      <p class="lead">Tap a picture. The AI looks at how bright it is and decides: <strong>DAY</strong> or <strong>NIGHT</strong>?</p>
+    </div>
+    <div class="scenes" id="scenes">
+      <button class="scene" data-label="DAY" data-level="High ☀️" data-pct="95" data-name="Sunny sky">
+        <div class="pic s-sun"><div class="sunball"></div><div class="cloud"></div><div class="scan"></div><div class="ai-box"></div></div>
+        <div class="info"><div class="name">☀️ Sunny sky</div><div class="detect">Tap to scan…</div></div>
+      </button>
+      <button class="scene" data-label="NIGHT" data-level="Low 🌙" data-pct="15" data-name="Moon & stars">
+        <div class="pic s-moon"><div class="dots"></div><div class="moonball"></div><div class="scan"></div><div class="ai-box"></div></div>
+        <div class="info"><div class="name">🌙 Moon & stars</div><div class="detect">Tap to scan…</div></div>
+      </button>
+      <button class="scene" data-label="DAY" data-level="Medium 🌅" data-pct="55" data-name="Sunset / sunrise">
+        <div class="pic s-set"><div class="half"></div><div class="ground"></div><div class="scan"></div><div class="ai-box"></div></div>
+        <div class="info"><div class="name">🌅 Sunset / sunrise</div><div class="detect">Tap to scan…</div></div>
+      </button>
+      <button class="scene" data-label="NIGHT" data-level="Low 🌙" data-pct="5" data-name="Night sky">
+        <div class="pic s-night"><div class="dots"></div><div class="shoot"></div><div class="hills"></div><div class="scan"></div><div class="ai-box"></div></div>
+        <div class="info"><div class="name">✨ Night sky</div><div class="detect">Tap to scan…</div></div>
+      </button>
+    </div>
+    <p class="hint">💡 The sun is still out at sunset, so the AI says DAY, but the light level is only medium.</p>
+  </div>
+</section>
+
+<!-- 4. KEY WORDS -->
+<section id="words" style="padding-top:10px">
+  <div class="wrap center">
+    <span class="tag">English + Computer</span>
+    <h2 class="title">5 Key Words 📚</h2>
+    <div class="words">
+      <div class="word" style="--c:#f59e0b"><div class="emo">🌗</div><h3>Day & Night</h3><div class="ar">الليل والنهار</div></div>
+      <div class="word" style="--c:#6d5dfc"><div class="emo">🪐</div><h3>Orbit</h3><div class="ar">فَلَك / مدار</div></div>
+      <div class="word" style="--c:#ff6b9a"><div class="emo">🔁</div><h3>Pattern</h3><div class="ar">نمط متكرر</div></div>
+      <div class="word" style="--c:#2bb58f"><div class="emo">📊</div><h3>Data</h3><div class="ar">بيانات</div></div>
+      <div class="word" style="--c:#3fa9f5"><div class="emo">🔮</div><h3>Predict</h3><div class="ar">يتنبأ / يتوقع</div></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <img src="assets/logo-dark.webp" alt="NCON Training & Education logo">
+  Day & Night · How AI Learns Patterns 🌙☀️
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const DAY = {k:'day', emo:'☀️', name:'Day'}, NIGHT = {k:'night', emo:'🌙', name:'Night'};
+
+/* ---- Pattern data ---- */
+const data = [DAY, NIGHT, DAY, NIGHT, DAY, NIGHT];
+$('#pattern').innerHTML = data.map((d,i)=>`<div class="tile ${d.k[0]}"><i>${d.emo}</i>${d.name}</div>${i<data.length-1?'<span class="arrow">→</span>':''}`).join('')
+  + '<span class="arrow">→</span><div class="tile q" id="qTile"><i>❓</i>Next</div>';
+
+let trained = false, current = NIGHT;   // the last item the question asks about
+const next = item => item === DAY ? NIGHT : DAY;
+
+$('#trainBtn').onclick = () => {
+  const btn = $('#trainBtn'); btn.disabled = true;
+  $('#bar').hidden = false; $('#status').className = 'status';
+  const tiles = $$('#pattern .tile:not(.q)');
+  const steps = [[15,'Loading data… 📥'],[45,'Analyzing data… 🔍'],[75,'Looking for a pattern… 🧠'],[100,'Pattern found! ☀️ → 🌙 → repeat ✅']];
+  let t = 0, p = 0;
+  const timer = setInterval(() => {
+    p += 4; $('#barFill').style.width = Math.min(p,100) + '%';
+    const lit = Math.floor(p / (100/tiles.length));
+    tiles.forEach((el,i) => el.classList.toggle('lit', i === lit));
+    while (t < steps.length && p >= steps[t][0] - 14) { $('#status').textContent = steps[t][1]; t++; }
+    if (p >= 100) {
+      clearInterval(timer);
+      tiles.forEach(el => el.classList.remove('lit'));
+      $('#status').classList.add('ok');
+      trained = true; btn.textContent = '✅ AI is trained';
+      askQuestion();
+    }
+  }, 70);
+};
+
+function askQuestion(){
+  $('#question').textContent = `What comes after ${current.emo} ${current.name}?`;
+  $('#result').className = 'result'; $('#nextBtn').hidden = true;
+  $('#qTile').className = 'tile q'; $('#qTile').innerHTML = '<i>❓</i>Next';
+  $$('#quiz .answers button').forEach(b => b.disabled = false);
+  $('#quiz').classList.add('show');
+}
+function reveal(item){
+  const q = $('#qTile'); q.className = 'tile ' + item.k[0]; q.innerHTML = `<i>${item.emo}</i>${item.name}`;
+  $$('#quiz .answers button').forEach(b => b.disabled = true);
+  $('#nextBtn').hidden = false;
+}
+$$('#quiz [data-a]').forEach(b => b.onclick = () => {
+  const answer = next(current), right = b.dataset.a === answer.k;
+  const r = $('#result');
+  r.className = 'result show ' + (right ? 'good' : 'bad');
+  r.innerHTML = right ? `🎉 Correct! After ${current.emo} ${current.name} comes ${answer.emo} ${answer.name}. You found the pattern, just like the AI!`
+                      : `Not quite! Look at the data: after ${current.emo} always comes ${answer.emo} ${answer.name}.`;
+  reveal(answer);
+});
+$('#predictBtn').onclick = () => {
+  const answer = next(current), r = $('#result');
+  r.className = 'result show ai';
+  r.innerHTML = `🤖 Thinking…`;
+  $$('#quiz .answers button').forEach(b => b.disabled = true);
+  setTimeout(() => {
+    let c = 0;
+    r.innerHTML = `Prediction: ${answer.emo} ${answer.name} <span class="conf">Confidence: <span id="cv">0</span>%</span>`;
+    const iv = setInterval(() => { c += 3; if (c >= 99) { c = 99; clearInterval(iv); } $('#cv').textContent = c; }, 18);
+    reveal(answer);
+  }, 700);
+};
+$('#nextBtn').onclick = () => { current = next(current); askQuestion(); };
+
+/* ---- Sky detector ---- */
+$$('.scene').forEach(sc => {
+  const run = () => {
+    if (sc.dataset.busy) return;
+    sc.dataset.busy = 1;
+    sc.classList.remove('done'); sc.classList.add('scanning');
+    sc.querySelector('.detect').innerHTML = '🔍 Scanning image…';
+    setTimeout(() => {
+      sc.classList.remove('scanning'); sc.classList.add('done');
+      const lab = sc.dataset.label, color = lab === 'DAY' ? 'var(--day)' : 'var(--night)';
+      sc.querySelector('.detect').innerHTML =
+        `Detected: <span class="label ${lab}">${lab}</span><br>Light level: ${sc.dataset.level}<div class="light"><i style="background:${color}"></i></div>`;
+      requestAnimationFrame(() => requestAnimationFrame(() => sc.querySelector('.light i').style.width = sc.dataset.pct + '%'));
+      delete sc.dataset.busy;
+    }, 850);
+  };
+  sc.addEventListener('click', run);
+  sc.addEventListener('mouseenter', () => { if (!sc.classList.contains('done')) run(); });
+});
+</script>
+</body>
+</html>
